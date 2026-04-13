@@ -1,0 +1,577 @@
+<Window x:Class="HttpRequestMonitoringSystem.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:oxy="http://oxyplot.org/wpf"
+        xmlns:vm="clr-namespace:HttpRequestMonitoringSystem.ViewModels"
+        mc:Ignorable="d"
+        Title="Система мониторинга HTTP-запросов"
+        Height="780"
+        Width="1360"
+        MinHeight="720"
+        MinWidth="1180"
+        Background="#FFF4F7FB"
+        UseLayoutRounding="True"
+        SnapsToDevicePixels="True"
+        d:DataContext="{d:DesignInstance Type=vm:MainViewModel, IsDesignTimeCreatable=False}">
+    <Window.Resources>
+        <SolidColorBrush x:Key="SurfaceBrush" Color="#FFFFFFFF" />
+        <SolidColorBrush x:Key="AccentBrush" Color="#FF1D6F78" />
+        <SolidColorBrush x:Key="AccentSoftBrush" Color="#FFE5F4F4" />
+        <SolidColorBrush x:Key="BorderBrushSoft" Color="#FFD6DEE6" />
+        <SolidColorBrush x:Key="MutedBrush" Color="#FF6D7A88" />
+
+        <Style x:Key="FieldLabelStyle" TargetType="TextBlock">
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Foreground" Value="{StaticResource MutedBrush}" />
+            <Setter Property="FontSize" Value="12.5" />
+        </Style>
+
+        <Style x:Key="MetricValueStyle" TargetType="TextBlock">
+            <Setter Property="Margin" Value="0,6,0,0" />
+            <Setter Property="FontSize" Value="22" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Foreground" Value="#FF183246" />
+        </Style>
+
+        <Style TargetType="GroupBox">
+            <Setter Property="Margin" Value="0" />
+            <Setter Property="Padding" Value="12" />
+            <Setter Property="Background" Value="{StaticResource SurfaceBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource BorderBrushSoft}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="GroupBox">
+                        <Border Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="14"
+                                Padding="{TemplateBinding Padding}">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Top"
+                                           Margin="0,0,0,10"
+                                           FontSize="15"
+                                           FontWeight="SemiBold"
+                                           Foreground="#FF20303D"
+                                           Text="{TemplateBinding Header}" />
+                                <ContentPresenter />
+                            </DockPanel>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style TargetType="Button">
+            <Setter Property="Height" Value="38" />
+            <Setter Property="Padding" Value="16,8" />
+            <Setter Property="Margin" Value="0" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Background" Value="{StaticResource AccentBrush}" />
+            <Setter Property="Foreground" Value="White" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}" CornerRadius="10">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="IsEnabled" Value="False">
+                    <Setter Property="Opacity" Value="0.45" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style TargetType="TextBox">
+            <Setter Property="Padding" Value="10,8" />
+            <Setter Property="BorderBrush" Value="{StaticResource BorderBrushSoft}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Background" Value="White" />
+        </Style>
+
+        <Style TargetType="ComboBox">
+            <Setter Property="Padding" Value="6" />
+            <Setter Property="BorderBrush" Value="{StaticResource BorderBrushSoft}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Background" Value="White" />
+        </Style>
+
+        <Style TargetType="DataGrid">
+            <Setter Property="BorderBrush" Value="{StaticResource BorderBrushSoft}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="GridLinesVisibility" Value="Horizontal" />
+            <Setter Property="HeadersVisibility" Value="Column" />
+            <Setter Property="RowBackground" Value="White" />
+            <Setter Property="AlternatingRowBackground" Value="#FFF8FBFD" />
+            <Setter Property="HorizontalGridLinesBrush" Value="#FFE5EBF0" />
+            <Setter Property="VerticalGridLinesBrush" Value="#FFE5EBF0" />
+            <Setter Property="CanUserAddRows" Value="False" />
+            <Setter Property="CanUserDeleteRows" Value="False" />
+            <Setter Property="IsReadOnly" Value="True" />
+        </Style>
+    </Window.Resources>
+
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Border Grid.Row="0"
+                Background="{StaticResource SurfaceBrush}"
+                BorderBrush="{StaticResource BorderBrushSoft}"
+                BorderThickness="1"
+                CornerRadius="18"
+                Padding="16">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel>
+                    <TextBlock FontSize="26"
+                               FontWeight="Bold"
+                               Foreground="#FF183246"
+                               Text="Система мониторинга HTTP-запросов" />
+                    <TextBlock Margin="0,4,0,0"
+                               FontSize="13"
+                               Foreground="{StaticResource MutedBrush}"
+                               Text="{Binding NotificationMessage}" />
+                </StackPanel>
+
+                <Border Grid.Column="1"
+                        Padding="14,10"
+                        Background="{StaticResource AccentSoftBrush}"
+                        CornerRadius="14">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Ellipse Width="14"
+                                 Height="14"
+                                 Margin="0,0,10,0"
+                                 Fill="{Binding ServerStatusBrush}" />
+                        <StackPanel>
+                            <TextBlock FontSize="12"
+                                       Foreground="{StaticResource MutedBrush}"
+                                       Text="Состояние сервера" />
+                            <TextBlock FontSize="15"
+                                       FontWeight="SemiBold"
+                                       Foreground="#FF183246"
+                                       Text="{Binding ServerStatusText}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Border>
+
+        <Grid Grid.Row="1" Margin="0,14,0,14" Grid.IsSharedSizeScope="True">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="0.95*" />
+                <ColumnDefinition Width="1.25*" />
+            </Grid.ColumnDefinitions>
+
+            <Grid Grid.Column="0">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <GroupBox Header="Сервер">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="146" SharedSizeGroup="LeftLabelColumn" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+
+                        <TextBlock Style="{StaticResource FieldLabelStyle}" Text="Порт" />
+                        <TextBox Grid.Column="1"
+                                 Text="{Binding ServerPort, UpdateSourceTrigger=PropertyChanged}" />
+
+                        <TextBlock Grid.Row="1"
+                                   Margin="0,12,0,0"
+                                   Style="{StaticResource FieldLabelStyle}"
+                                   Text="Локальный адрес" />
+                        <TextBlock Grid.Row="1"
+                                   Grid.Column="1"
+                                   Margin="0,12,0,0"
+                                   VerticalAlignment="Center"
+                                   FontWeight="SemiBold"
+                                   Foreground="#FF20303D"
+                                   Text="{Binding ServerUrlPreview}" />
+
+                        <TextBlock Grid.Row="2"
+                                   Margin="0,12,0,0"
+                                   Style="{StaticResource FieldLabelStyle}"
+                                   Text="Текущий статус" />
+                        <TextBlock Grid.Row="2"
+                                   Grid.Column="1"
+                                   Margin="0,12,0,0"
+                                   VerticalAlignment="Center"
+                                   FontWeight="SemiBold"
+                                   Foreground="{Binding ServerStatusBrush}"
+                                   Text="{Binding ServerStatusText}" />
+
+                        <Border Grid.Row="3"
+                                Grid.ColumnSpan="2"
+                                Margin="0,14,0,0"
+                                Padding="10"
+                                Background="#FFF7FBFC"
+                                BorderBrush="{StaticResource BorderBrushSoft}"
+                                BorderThickness="1"
+                                CornerRadius="12">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <TextBlock Style="{StaticResource FieldLabelStyle}"
+                                           Text="Доступные endpoint-ы" />
+                                <TextBlock Grid.Row="1"
+                                           Margin="0,6,0,0"
+                                           Foreground="#FF20303D"
+                                           Text="GET /, GET /status, GET /messages, POST /message"
+                                           TextWrapping="Wrap" />
+                            </Grid>
+                        </Border>
+
+                        <Grid Grid.Row="4"
+                              Grid.ColumnSpan="2"
+                              Margin="0,14,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="10" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="10" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+
+                            <Button Grid.Column="0"
+                                    Command="{Binding StartServerCommand}"
+                                    Content="Запустить сервер" />
+                            <Button Grid.Column="2"
+                                    Background="#FF8E4657"
+                                    Command="{Binding StopServerCommand}"
+                                    Content="Остановить сервер" />
+                            <Button Grid.Column="4"
+                                    Background="#FF355C7D"
+                                    Command="{Binding SaveLogsCommand}"
+                                    Content="Сохранить логи" />
+                        </Grid>
+                    </Grid>
+                </GroupBox>
+
+                <GroupBox Grid.Row="1" Margin="0,14,0,0" Header="Фильтрация и статистика">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="14" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="12" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="12" />
+                                <ColumnDefinition Width="170" />
+                            </Grid.ColumnDefinitions>
+
+                            <Grid Grid.Column="0">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="6" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+
+                                <TextBlock Style="{StaticResource FieldLabelStyle}"
+                                           Margin="2,0,0,0"
+                                           Text="Метод" />
+                                <ComboBox Grid.Row="2"
+                                          MinWidth="180"
+                                          Height="38"
+                                          VerticalContentAlignment="Center"
+                                          ItemsSource="{Binding MethodFilterOptions}"
+                                          SelectedItem="{Binding SelectedMethodFilter}" />
+                            </Grid>
+
+                            <Grid Grid.Column="2">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="6" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+
+                                <TextBlock Style="{StaticResource FieldLabelStyle}"
+                                           Margin="2,0,0,0"
+                                           Text="Статус" />
+                                <ComboBox Grid.Row="2"
+                                          MinWidth="180"
+                                          Height="38"
+                                          VerticalContentAlignment="Center"
+                                          ItemsSource="{Binding StatusFilterOptions}"
+                                          SelectedItem="{Binding SelectedStatusFilter}" />
+                            </Grid>
+
+                            <Button Grid.Column="4"
+                                    VerticalAlignment="Bottom"
+                                    Background="#FF607D8B"
+                                    Command="{Binding ResetFiltersCommand}"
+                                    Content="Сбросить фильтры" />
+                        </Grid>
+
+                        <Grid Grid.Row="2">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="10" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="10" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="10" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+
+                            <Border Grid.Column="0"
+                                    MinHeight="86"
+                                    Padding="14,12"
+                                    Background="#FFF7FBFC"
+                                    BorderBrush="{StaticResource BorderBrushSoft}"
+                                    BorderThickness="1"
+                                    CornerRadius="12">
+                                <StackPanel>
+                                    <TextBlock Foreground="{StaticResource MutedBrush}" Text="Всего запросов" />
+                                    <TextBlock Style="{StaticResource MetricValueStyle}"
+                                               Text="{Binding TotalRequests}" />
+                                </StackPanel>
+                            </Border>
+
+                            <Border Grid.Column="2"
+                                    MinHeight="86"
+                                    Padding="14,12"
+                                    Background="#FFF7FBFC"
+                                    BorderBrush="{StaticResource BorderBrushSoft}"
+                                    BorderThickness="1"
+                                    CornerRadius="12">
+                                <StackPanel>
+                                    <TextBlock Foreground="{StaticResource MutedBrush}" Text="GET-запросы" />
+                                    <TextBlock Style="{StaticResource MetricValueStyle}"
+                                               Text="{Binding GetRequests}" />
+                                </StackPanel>
+                            </Border>
+
+                            <Border Grid.Column="4"
+                                    MinHeight="86"
+                                    Padding="14,12"
+                                    Background="#FFF7FBFC"
+                                    BorderBrush="{StaticResource BorderBrushSoft}"
+                                    BorderThickness="1"
+                                    CornerRadius="12">
+                                <StackPanel>
+                                    <TextBlock Foreground="{StaticResource MutedBrush}" Text="POST-запросы" />
+                                    <TextBlock Style="{StaticResource MetricValueStyle}"
+                                               Text="{Binding PostRequests}" />
+                                </StackPanel>
+                            </Border>
+
+                            <Border Grid.Column="6"
+                                    MinHeight="86"
+                                    Padding="14,12"
+                                    Background="#FFF7FBFC"
+                                    BorderBrush="{StaticResource BorderBrushSoft}"
+                                    BorderThickness="1"
+                                    CornerRadius="12">
+                                <StackPanel>
+                                    <TextBlock Foreground="{StaticResource MutedBrush}" Text="Среднее время, мс" />
+                                    <TextBlock Style="{StaticResource MetricValueStyle}"
+                                               Text="{Binding AverageProcessingTimeMs, StringFormat={}{0:F2}}" />
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                    </Grid>
+                </GroupBox>
+            </Grid>
+
+            <Grid Grid.Column="1" Margin="14,0,0,0">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <GroupBox Header="HTTP-клиент">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="14" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="42" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="10" />
+                                <ColumnDefinition Width="54" />
+                                <ColumnDefinition Width="130" />
+                                <ColumnDefinition Width="10" />
+                                <ColumnDefinition Width="170" />
+                            </Grid.ColumnDefinitions>
+
+                            <TextBlock Grid.Column="0"
+                                       Style="{StaticResource FieldLabelStyle}"
+                                       Text="URL" />
+                            <TextBox Grid.Column="1"
+                                     Text="{Binding ClientUrl, UpdateSourceTrigger=PropertyChanged}" />
+
+                            <TextBlock Grid.Column="3"
+                                       Style="{StaticResource FieldLabelStyle}"
+                                       Text="Метод" />
+                            <ComboBox Grid.Column="4"
+                                      ItemsSource="{Binding AvailableHttpMethods}"
+                                      SelectedItem="{Binding SelectedHttpMethod}" />
+
+                            <Button Grid.Column="6"
+                                    Command="{Binding SendRequestCommand}"
+                                    Content="Отправить запрос" />
+                        </Grid>
+
+                        <Grid Grid.Row="2">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="0.92*" />
+                                <ColumnDefinition Width="14" />
+                                <ColumnDefinition Width="1.08*" />
+                            </Grid.ColumnDefinitions>
+
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="*" />
+                                </Grid.RowDefinitions>
+
+                                <DockPanel>
+                                    <TextBlock Foreground="{StaticResource MutedBrush}" Text="JSON-тело" />
+                                    <TextBlock Margin="10,0,0,0"
+                                               Foreground="{StaticResource MutedBrush}"
+                                               Text="Для POST-запросов" />
+                                </DockPanel>
+
+                                <TextBox Grid.Row="1"
+                                         Margin="0,10,0,0"
+                                         AcceptsReturn="True"
+                                         IsEnabled="{Binding IsPostSelected}"
+                                         Text="{Binding RequestBody, UpdateSourceTrigger=PropertyChanged}"
+                                         TextWrapping="Wrap"
+                                         VerticalScrollBarVisibility="Auto" />
+                            </Grid>
+
+                            <Grid Grid.Column="2">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="*" />
+                                </Grid.RowDefinitions>
+
+                                <TextBlock Foreground="{StaticResource MutedBrush}" Text="Ответ" />
+                                <TextBox Grid.Row="1"
+                                         Margin="0,10,0,0"
+                                         AcceptsReturn="True"
+                                         IsReadOnly="True"
+                                         Background="#FFF8FBFD"
+                                         Text="{Binding ClientResponse}"
+                                         TextWrapping="Wrap"
+                                         VerticalScrollBarVisibility="Auto" />
+                            </Grid>
+                        </Grid>
+                    </Grid>
+                </GroupBox>
+
+                <GroupBox Grid.Row="1" Margin="0,14,0,0" Header="График нагрузки">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+
+                        <DockPanel LastChildFill="False">
+                            <TextBlock VerticalAlignment="Center"
+                                       Foreground="{StaticResource MutedBrush}"
+                                       Text="Агрегация" />
+                            <ComboBox Width="160"
+                                      Margin="12,0,0,0"
+                                      DisplayMemberPath="DisplayName"
+                                      ItemsSource="{Binding AggregationModeOptions}"
+                                      SelectedItem="{Binding SelectedAggregationModeOption}" />
+                        </DockPanel>
+
+                        <Border Grid.Row="1"
+                                Margin="0,10,0,0"
+                                Height="220"
+                                BorderBrush="{StaticResource BorderBrushSoft}"
+                                BorderThickness="1"
+                                CornerRadius="12"
+                                Background="#FFFDFEFE">
+                            <oxy:PlotView Model="{Binding RequestLoadPlotModel}" />
+                        </Border>
+                    </Grid>
+                </GroupBox>
+            </Grid>
+        </Grid>
+
+        <GroupBox Grid.Row="2" Header="Журнал запросов">
+            <DataGrid ItemsSource="{Binding FilteredLogs}"
+                      AutoGenerateColumns="False"
+                      RowHeaderWidth="0"
+                      SelectionMode="Single">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Width="140"
+                                        Binding="{Binding Timestamp, StringFormat={}{0:dd.MM.yyyy HH:mm:ss}}"
+                                        Header="Timestamp" />
+                    <DataGridTextColumn Width="88" Binding="{Binding Direction}" Header="Направление" />
+                    <DataGridTextColumn Width="74" Binding="{Binding Method}" Header="Метод" />
+                    <DataGridTextColumn Width="220" Binding="{Binding Url}" Header="URL" />
+                    <DataGridTextColumn Width="80" Binding="{Binding StatusCode}" Header="Статус" />
+                    <DataGridTextColumn Width="96"
+                                        Binding="{Binding ProcessingTimeMs}"
+                                        Header="Время, мс" />
+                    <DataGridTemplateColumn Width="*"
+                                            Header="Request Body">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <TextBlock MaxHeight="48"
+                                           ToolTip="{Binding RequestBody}"
+                                           Text="{Binding RequestBody}"
+                                           TextTrimming="CharacterEllipsis"
+                                           TextWrapping="Wrap" />
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTemplateColumn Width="1.6*"
+                                            Header="Response Body">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <TextBlock MaxHeight="48"
+                                           ToolTip="{Binding ResponseBody}"
+                                           Text="{Binding ResponseBody}"
+                                           TextTrimming="CharacterEllipsis"
+                                           TextWrapping="Wrap" />
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                </DataGrid.Columns>
+            </DataGrid>
+        </GroupBox>
+    </Grid>
+</Window>
